@@ -27,6 +27,7 @@ const loaders = {
   "creative-technologist": () => import("@/content/guides/creative-technologist.mdx"),
   "ui-engineer": () => import("@/content/guides/ui-engineer.mdx"),
   "design-engineer-internship": () => import("@/content/guides/design-engineer-internship.mdx"),
+  "design-engineer-resume": () => import("@/content/guides/design-engineer-resume.mdx"),
 } as const;
 
 function readingMinutes(slug: string) {

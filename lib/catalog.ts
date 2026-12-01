@@ -430,6 +430,15 @@ export const GUIDES = [
       "Design engineer internships in software, from live postings at Figma, Notion, Ramp and Coinbase: where they hide, posted pay, and what to show to get one.",
     h1: "What is a design engineer internship?",
   },
+  {
+    slug: "design-engineer-resume",
+    published: "2026-12-01",
+    updated: "2026-12-01",
+    title: "Design engineer resume: what to include and how to write it",
+    description:
+      "What to put on a design engineer resume, from 22 live roles at Notion, Brex and Samsara: skills to list, proof links, and bullets that show shipped UI.",
+    h1: "How to write a design engineer resume",
+  },
 ] as const;
 
 export function guideBySlug(slug: string) {
