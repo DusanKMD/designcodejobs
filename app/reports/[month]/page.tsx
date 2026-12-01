@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FrozenReport } from "@/components/frozen-report";
+import { HiringReport } from "@/components/hiring-report";
 import { JsonLd } from "@/components/json-ld";
 import { PageHeader } from "@/components/page-header";
 import { LinkPills, SectionHeading, StatStrip } from "@/components/ui";
@@ -9,20 +10,37 @@ import { formatMoney, formatSalary } from "@/lib/format";
 import { breadcrumbLd, datasetLd } from "@/lib/jsonld";
 import { listedJobs, medianSalary, salaryBands } from "@/lib/query";
 import { snapshotDescription, snapshotTitle } from "@/lib/reports/copy";
+import { listHiringReports } from "@/lib/reports/hiring";
 import { currentMonth, monthLabel } from "@/lib/reports/month";
-import { frozenSnapshot } from "@/lib/reports/paths";
+import { frozenSnapshot, publishedHiringReport } from "@/lib/reports/paths";
 import { listSnapshots } from "@/lib/reports/registry";
 import { pageMeta } from "@/lib/seo";
 import { getAllJobs } from "@/lib/store";
 
 export function generateStaticParams() {
-  return listSnapshots()
-    .filter((snapshot) => snapshot.month !== currentMonth())
-    .map((snapshot) => ({ month: snapshot.month }));
+  const now = new Date();
+  const months = new Set<string>();
+  for (const snapshot of listSnapshots()) {
+    if (snapshot.month !== currentMonth(now)) months.add(snapshot.month);
+  }
+  for (const report of listHiringReports()) {
+    if (report.month !== currentMonth(now)) months.add(report.month);
+  }
+  return [...months].map((month) => ({ month }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ month: string }> }) {
   const { month } = await params;
+  const hiring = publishedHiringReport(month);
+  if (hiring) {
+    return pageMeta({
+      title: hiring.title,
+      description: hiring.description,
+      path: `/reports/${month}`,
+      index: true,
+      ogType: "article",
+    });
+  }
   const snapshot = frozenSnapshot(month);
   if (snapshot) {
     return pageMeta({
@@ -46,6 +64,8 @@ export default async function ReportPage({ params }: { params: Promise<{ month: 
   if (!/^\d{4}-\d{2}$/.test(month)) notFound();
   const snapshot = frozenSnapshot(month);
   if (snapshot) return <FrozenReport report={snapshot} />;
+  const hiring = publishedHiringReport(month);
+  if (hiring) return <HiringReport report={hiring} />;
   const live = month === currentMonth();
   const jobs = listedJobs(await getAllJobs());
   const remote = jobs.filter((job) => job.workplace === "remote").length;

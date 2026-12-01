@@ -1,4 +1,5 @@
 import { formatMoney } from "@/lib/format";
+import { listHiringReports } from "@/lib/reports/hiring";
 import { currentMonth, dayAndMonth, longDate, monthLabel, monthName } from "@/lib/reports/month";
 import type { ReportNewRole, ReportSalaryRow, ReportSnapshot } from "@/lib/reports/types";
 
@@ -80,10 +81,17 @@ export function snapshotDescription(report: ReportSnapshot) {
 }
 
 export function reportsIndexDescription(snapshots: ReportSnapshot[], now = new Date()) {
-  const frozen = snapshots.filter((snapshot) => snapshot.month !== currentMonth(now));
-  const latest = frozen[frozen.length - 1];
+  const rows: { month: string; open: number }[] = snapshots
+    .filter((snapshot) => snapshot.month !== currentMonth(now))
+    .map((snapshot) => ({ month: snapshot.month, open: snapshot.openAtLastSync }));
+  for (const report of listHiringReports()) {
+    if (report.month === currentMonth(now) || rows.some((row) => row.month === report.month)) continue;
+    rows.push({ month: report.month, open: report.openRoles });
+  }
+  rows.sort((a, b) => a.month.localeCompare(b.month));
+  const latest = rows[rows.length - 1];
   if (!latest) return "Dated design engineering jobs reports. The current month is calculated from the live board.";
-  return `Dated design engineering jobs reports. ${monthLabel(latest.month)} is a frozen snapshot, with ${latest.openAtLastSync} open roles at last sync. The current month stays live.`;
+  return `Dated design engineering jobs reports. ${monthLabel(latest.month)} is a frozen snapshot, with ${latest.open} open roles at last sync. The current month stays live.`;
 }
 
 export function openingParagraph(report: ReportSnapshot) {

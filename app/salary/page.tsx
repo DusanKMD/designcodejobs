@@ -167,6 +167,9 @@ export default async function SalaryPage() {
           <p className="mt-3 text-sm leading-7 text-muted">
             A range is included only when the source board exposes it as salary (Ashby compensation, Lever salary range, or a figure written in the Greenhouse description) and it is yearly base pay. Equity, OTE, and hidden compensation are left out of the schema and this table. Each currency is counted on its own. The median is the median of USD range midpoints when a USD range exists, otherwise the currency with a posted range. Nothing is converted. The <Link href="/guides/design-engineer-salary" className="link">salary guide</Link> explains the method. Per-role pages: {SALARY_ROLES.map((role) => role.h1).join(", ")}.
           </p>
+          <p className="mt-3 text-sm leading-7 text-muted">
+            The <Link href="/reports/2026-11" className="link">November 2026 design engineer salary and hiring report</Link> records the board on 1 December 2026. Dated months are listed on the <Link href="/reports" className="link">reports index</Link>.
+          </p>
         </section>
       </div>
     </article>
