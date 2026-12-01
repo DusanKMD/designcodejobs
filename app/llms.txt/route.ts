@@ -2,6 +2,7 @@ import { GUIDES, ROLES, SALARY_ROLES } from "@/lib/catalog";
 import { formatMoney } from "@/lib/format";
 import { filterJobs, medianSalary } from "@/lib/query";
 import { salaryRow, snapshotTitle } from "@/lib/reports/copy";
+import { listHiringReports } from "@/lib/reports/hiring";
 import { currentMonth } from "@/lib/reports/month";
 import { listSnapshots } from "@/lib/reports/registry";
 import { absoluteUrl, FEATURED_ADDON_USD, LISTING_DAYS, SITE_NAME, STANDARD_PRICE_USD } from "@/lib/site";
@@ -58,13 +59,26 @@ export async function GET() {
     "",
     "## Monthly reports",
     `- [Design engineering jobs reports](${absoluteUrl("/reports")}): dated snapshots. A frozen month does not change when the live board changes.`,
-    ...listSnapshots()
-      .filter((snapshot) => snapshot.month !== currentMonth())
-      .map((snapshot) => {
-        const design = salaryRow(snapshot, "design-engineer", "USD");
-        const median = design ? formatMoney(design.medianMidpoint, "USD") : "not posted";
-        return `- [${snapshotTitle(snapshot)}](${absoluteUrl(`/reports/${snapshot.month}`)}): frozen snapshot. ${snapshot.openAtLastSync} open roles at ${snapshot.openCompanies} companies at last sync, ${snapshot.newRoles.length} new roles posted in the month, ${snapshot.remoteShareOpenPct}% of open roles fully remote, median posted USD midpoint ${median} for design engineer roles. Currencies are never converted.`;
-      }),
+    ...[
+      ...listSnapshots()
+        .filter((snapshot) => snapshot.month !== currentMonth())
+        .map((snapshot) => {
+          const design = salaryRow(snapshot, "design-engineer", "USD");
+          const median = design ? formatMoney(design.medianMidpoint, "USD") : "not posted";
+          return {
+            month: snapshot.month,
+            line: `- [${snapshotTitle(snapshot)}](${absoluteUrl(`/reports/${snapshot.month}`)}): frozen snapshot. ${snapshot.openAtLastSync} open roles at ${snapshot.openCompanies} companies at last sync, ${snapshot.newRoles.length} new roles posted in the month, ${snapshot.remoteShareOpenPct}% of open roles fully remote, median posted USD midpoint ${median} for design engineer roles. Currencies are never converted.`,
+          };
+        }),
+      ...listHiringReports()
+        .filter((report) => report.month !== currentMonth())
+        .map((report) => ({
+          month: report.month,
+          line: `- [${report.title}](${absoluteUrl(`/reports/${report.month}`)}): ${report.llmLine}`,
+        })),
+    ]
+      .sort((a, b) => b.month.localeCompare(a.month))
+      .map((report) => report.line),
     "",
     "## Optional",
     `- [About](${absoluteUrl("/about")})`,

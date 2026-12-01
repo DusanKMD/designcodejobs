@@ -4,7 +4,7 @@ import { JsonLd } from "@/components/json-ld";
 import { PageHeader } from "@/components/page-header";
 import { breadcrumbLd, itemListLd } from "@/lib/jsonld";
 import { reportsIndexDescription } from "@/lib/reports/copy";
-import { currentMonth, monthLabel } from "@/lib/reports/month";
+import { reportIndexEntries } from "@/lib/reports/paths";
 import { listSnapshots } from "@/lib/reports/registry";
 import { pageMeta } from "@/lib/seo";
 
@@ -19,29 +19,11 @@ export function generateMetadata() {
 }
 
 export default function ReportsIndexPage() {
-  const now = new Date();
-  const current = currentMonth(now);
-  const snapshots = [...listSnapshots()].reverse();
   const crumbs = [
     { name: "Jobs", path: "/" },
     { name: "Reports", path: "/reports" },
   ];
-  const entries = [
-    {
-      href: `/reports/${current}`,
-      title: monthLabel(current),
-      kicker: "Live board",
-      summary: "Calculated from the live board. Figures change as roles open and close.",
-    },
-    ...snapshots
-      .filter((snapshot) => snapshot.month !== current)
-      .map((snapshot) => ({
-        href: `/reports/${snapshot.month}`,
-        title: monthLabel(snapshot.month),
-        kicker: "Frozen snapshot",
-        summary: `${snapshot.openAtLastSync} open roles at ${snapshot.openCompanies} companies at last sync.`,
-      })),
-  ];
+  const entries = reportIndexEntries();
 
   return (
     <div>

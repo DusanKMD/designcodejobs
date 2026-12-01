@@ -158,6 +158,37 @@ export function faqLd(items: { q: string; a: string }[]) {
   };
 }
 
+/** Article for a dated report. Guides use TechArticle inline; this is the shared Article shape. */
+export function articleLd(input: {
+  headline: string;
+  description: string;
+  path: string;
+  datePublished: string;
+  dateModified?: string;
+  image?: string;
+}) {
+  const publisher = {
+    "@type": "Organization" as const,
+    name: "Design Code Jobs",
+    url: absoluteUrl("/"),
+    logo: absoluteUrl("/logo/designcodejobs"),
+  };
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: input.headline,
+    description: input.description,
+    datePublished: input.datePublished,
+    dateModified: input.dateModified ?? input.datePublished,
+    image: absoluteUrl(input.image ?? "/opengraph-image"),
+    author: publisher,
+    publisher,
+    mainEntityOfPage: absoluteUrl(input.path),
+    inLanguage: "en",
+    isAccessibleForFree: true,
+  };
+}
+
 export function datasetLd(input: { name: string; description: string; path: string }) {
   return {
     "@context": "https://schema.org",
