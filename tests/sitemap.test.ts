@@ -54,6 +54,7 @@ describe("sitemap", () => {
       "https://designcodejobs.com/guides/creative-technologist",
       "https://designcodejobs.com/guides/ui-engineer",
       "https://designcodejobs.com/guides/design-engineer-internship",
+      "https://designcodejobs.com/guides/design-engineer-resume",
       "https://designcodejobs.com/remote",
       "https://designcodejobs.com/roles/design-engineer",
     ]));

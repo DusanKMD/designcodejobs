@@ -360,4 +360,38 @@ export const guideFaqs = {
       a: "Most people reach design engineering through a frontend or product design internship, then a first job in that discipline, then a move once they can ship a feature alone. Ashby’s Design Engineer posting sets its mid level at “2+ years of continuous experience (e.g., internships don’t count),” so internships count as preparation, not experience.",
     },
   ],
+  "design-engineer-resume": [
+    {
+      q: "What should a design engineer resume include?",
+      a: "A design engineer resume should include shipped interface work, the frontend and design tools you used for it, evidence of design-system or component ownership, a number that shows what changed, and a portfolio or GitHub link. Keep it to one or two pages and mirror the words of the posting where they are true for you.",
+    },
+    {
+      q: "Which skills should a design engineer resume list?",
+      a: "List the skills the posting names, if you have used them on real work: React, TypeScript, Figma, design systems, prototyping, CSS, motion, and accessibility were the most requested on 1 December 2026. React appeared in 18 of 22 software design engineer roles and TypeScript in 17. Name each skill next to the project where you used it.",
+    },
+    {
+      q: "How do you write design engineer resume bullets?",
+      a: "Write each bullet as one shipped piece of interface: what you designed, what you built, with which tools, and what changed after release. Start with a verb such as shipped, built, designed, or prototyped. A bullet that only says “designed” or only says “built” reads as half of the job.",
+    },
+    {
+      q: "Should a design engineer resume link a portfolio or GitHub?",
+      a: "Yes. Put a portfolio link in the header, and a GitHub link if your code is public. On 1 December 2026, 11 of 22 software design engineer roles asked for a portfolio by name, and several decide on the work before the resume. A link in the header is the cheapest way to get the work seen.",
+    },
+    {
+      q: "How much experience do design engineer roles ask for?",
+      a: "None of the 22 software design engineer roles open on 1 December 2026 had junior in the title, and only 8 stated a minimum in years, from 2+ at Ashby and Warp to 10+ at Lovable. The other 14 described the work instead, so a resume that proves the work counts for more than the years.",
+    },
+    {
+      q: "How do you write a design engineer resume from design or from frontend?",
+      a: "Lead with your strongest discipline and prove the other one in every bullet. A designer’s resume needs code shipped to production, and a frontend engineer’s resume needs design decisions they made, not only built. Employers accept both routes. Granola asks for a “frontend engineer with strong design skills, or designer with strong engineering skills.”",
+    },
+    {
+      q: "Should you list AI coding tools on a design engineer resume?",
+      a: "List AI coding tools if you use them on real work, and show what you shipped with them. On 1 December 2026, four of the 22 roles named Claude Code or Cursor in their requirements or in how the team works: Brex, ClickHouse, Ideogram, and Samsara. A tool name alone proves little; a shipped result with it does.",
+    },
+    {
+      q: "How do you check a design engineer resume before you apply?",
+      a: "Check it against the posting and against a rubric. Read the posting for its stack, its proof request, and its level. Then confirm the top third of your resume shows shipped work, the stack, a number, and a link. The free design engineer resume checker scores pasted text from 0 to 100 on those points.",
+    },
+  ],
 } as const;
