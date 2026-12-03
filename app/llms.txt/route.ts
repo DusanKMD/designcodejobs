@@ -49,6 +49,7 @@ export async function GET() {
     "",
     "## For employers",
     `- [Post a design engineer job](${absoluteUrl("/post-a-job")}): pricing, what is included, and the posting form`,
+    `- [How to hire a design engineer](${absoluteUrl("/hire-design-engineers")}): what the role does, skills to screen for, employer-posted pay, and a job post outline`,
     `- [Design engineer job description generator](${absoluteUrl("/tools/job-description-generator")}): a software posting draft you can edit, then post for $${STANDARD_PRICE_USD}`,
     "",
     "## Free tools",

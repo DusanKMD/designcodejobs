@@ -70,6 +70,7 @@ export function Footer() {
             title="Company"
             links={[
               { href: "/post-a-job", label: "Post a job" },
+              { href: "/hire-design-engineers", label: "Hire design engineers" },
               { href: "/companies", label: "Companies hiring" },
               { href: "/guides", label: "Guides" },
               { href: "/about", label: "About" },
