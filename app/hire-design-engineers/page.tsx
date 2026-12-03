@@ -27,10 +27,8 @@ import {
   WHERE_DETAIL,
 } from "@/lib/hire";
 import { articleLd, breadcrumbLd, faqLd } from "@/lib/jsonld";
-import { filterJobs } from "@/lib/query";
 import { pageMeta } from "@/lib/seo";
 import { FEATURED_ADDON_USD, LISTING_DAYS, STANDARD_PRICE_USD } from "@/lib/site";
-import { getAllJobs } from "@/lib/store";
 
 export const revalidate = 3600;
 
@@ -51,9 +49,7 @@ export const metadata = pageMeta({
   ogType: "article",
 });
 
-export default async function HireDesignEngineersPage() {
-  const openDesignEngineers = filterJobs(await getAllJobs(), { title: "design-engineer" }).length;
-
+export default function HireDesignEngineersPage() {
   return (
     <article>
       <JsonLd data={breadcrumbLd(CRUMBS)} />
@@ -201,13 +197,9 @@ export default async function HireDesignEngineersPage() {
               </Link>
             </div>
           </div>
-          {openDesignEngineers > 0 ? (
-            <p className="mt-4 text-sm text-muted">
-              <Link href="/roles/design-engineer" className="link">
-                {openDesignEngineers} software design engineer roles are open on the board right now
-              </Link>
-            </p>
-          ) : null}
+          <p className="mt-4 text-sm text-muted">
+            Browse the <Link href="/roles/design-engineer" className="link">software design engineer roles open on the board</Link> to see how other teams write the post.
+          </p>
         </HireSection>
 
         <HireSection section={HIRE_SECTIONS.jd}>
