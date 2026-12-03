@@ -17,6 +17,7 @@ export async function indexablePagePaths() {
     "/tools/job-description-generator",
     "/about",
     "/post-a-job",
+    "/hire-design-engineers",
     "/companies",
     "/guides",
     "/privacy",

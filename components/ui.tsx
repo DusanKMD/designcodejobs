@@ -189,6 +189,9 @@ export function EmployerBand() {
               Featured +${FEATURED_ADDON_USD}
             </Link>
           </div>
+          <Link href="/hire-design-engineers" className="mt-4 inline-block text-sm text-white/60 hover:text-white">
+            How to hire a design engineer →
+          </Link>
         </div>
         <ul className="grid gap-3 sm:grid-cols-2">
           {[

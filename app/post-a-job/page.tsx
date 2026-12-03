@@ -195,6 +195,7 @@ export default async function PostJobPage() {
         <Faq id="post-faq" kicker="FAQ" items={FAQS} />
         <p className="mt-8 text-center text-sm text-muted">
           Questions before you pay? Read the <Link href="/terms" className="link">terms</Link> or <Link href="/about" className="link">how the board works</Link>.
+          {" "}New to hiring for this title? Read <Link href="/hire-design-engineers" className="link">how to hire a design engineer</Link>.
         </p>
       </div>
     </div>

@@ -38,6 +38,7 @@ describe("sitemap", () => {
       "https://designcodejobs.com/salary/ux-engineer",
       "https://designcodejobs.com/about",
       "https://designcodejobs.com/post-a-job",
+      "https://designcodejobs.com/hire-design-engineers",
       "https://designcodejobs.com/companies",
       "https://designcodejobs.com/guides",
       "https://designcodejobs.com/guides/what-is-a-design-engineer",
