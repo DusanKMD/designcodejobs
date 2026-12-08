@@ -132,7 +132,10 @@ export function jobContentChanged(prev: Job, next: Job) {
   );
 }
 
-export async function saveIngestedJobs(incoming: Job[], board: { source: string; token: string; seenExternalIds: string[] }) {
+export async function saveIngestedJobs(
+  incoming: Job[],
+  board: { source: string; token: string; seenExternalIds: string[]; rejectedExternalIds?: string[] },
+) {
   const existing = await readAllJobs();
   const byId = new Map(existing.map((job) => [job.id, job]));
   const saved: Job[] = [];
@@ -157,11 +160,14 @@ export async function saveIngestedJobs(incoming: Job[], board: { source: string;
 
   const expired: Job[] = [];
   const now = new Date();
+  const rejectedIds = new Set(board.rejectedExternalIds || []);
   for (const job of existing) {
     if (job.source !== board.source || job.boardToken !== board.token) continue;
     if (job.source === "paid") continue;
     if (job.status !== "active" && job.status !== "review") continue;
-    if (board.seenExternalIds.includes(job.externalId)) continue;
+    const stillListed = board.seenExternalIds.includes(job.externalId);
+    const nowRejected = rejectedIds.has(job.externalId);
+    if (stillListed && !nowRejected) continue;
     const closed = expireJob(job, now);
     expired.push(closed);
     byId.set(closed.id, closed);

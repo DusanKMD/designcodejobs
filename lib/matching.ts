@@ -45,6 +45,9 @@ const DESIGN_ENGINEER = /\bdesign\s+engineers?\b|\bdesign\s+engineering\b/i;
 const TITLE_EXCLUSIONS: { re: RegExp; label: string }[] = [
   { re: /\bmechanical\b/i, label: "mechanical" },
   { re: /\bhardware\b/i, label: "hardware" },
+  { re: /\bantenna\b/i, label: "antenna" },
+  { re: /\bpackaging\b/i, label: "packaging" },
+  { re: /\brf\b/i, label: "rf" },
   { re: /\belectrical\b/i, label: "electrical" },
   { re: /\bcivil\b/i, label: "civil" },
   { re: /\bstructural\b/i, label: "structural" },
@@ -112,10 +115,28 @@ const DESCRIPTION_EXCLUSIONS: { re: RegExp; label: string }[] = [
   { re: /\bplace and route\b/i, label: "place and route" },
   { re: /\bphysical design\b/i, label: "physical design" },
   { re: /\bmechanical (design|engineer)/i, label: "mechanical" },
-  { re: /\bpcb layout\b/i, label: "pcb" },
+  { re: /\bpcb\b/i, label: "pcb" },
+  { re: /\bcad\b/i, label: "cad" },
+  { re: /\benclosure\b/i, label: "enclosure" },
+  { re: /\bantenna\b/i, label: "antenna" },
+  { re: /\brf\s+design\b/i, label: "rf design" },
   { re: /\baudiovisual\b|\baudio[\s-]?visual\b/i, label: "audiovisual" },
   { re: /\bcivil engineer/i, label: "civil" },
   { re: /\bstructural engineer/i, label: "structural" },
+];
+
+/** Signals that mean the posting is frontend software, not a hardware JD that says "prototype" or "front end". */
+const STRONG_FRONTEND: RegExp[] = [
+  /\breact\b/i,
+  /\btypescript\b/i,
+  /\bjavascript\b/i,
+  /\bcss\b/i,
+  /\bhtml\b/i,
+  /\bfigma\b/i,
+  /\bnext\.?js\b/i,
+  /\bswift\s?ui\b/i,
+  /\bstorybook\b/i,
+  /\btailwind\b/i,
 ];
 
 const SOFTWARE_SIGNALS: RegExp[] = [
@@ -178,6 +199,15 @@ function signalCount(text: string) {
   return SOFTWARE_SIGNALS.reduce((n, re) => n + (re.test(text) ? 1 : 0), 0);
 }
 
+function hasStrongFrontend(text: string) {
+  return STRONG_FRONTEND.some((re) => re.test(text));
+}
+
+/** "Product design" is a software signal except when it is only the words inside "product design engineer". */
+function titleForSignals(title: string) {
+  return title.replace(/\bproduct\s+design\s+engineers?\b/gi, " ");
+}
+
 function round(n: number) {
   return Math.round(n * 100) / 100;
 }
@@ -214,11 +244,12 @@ export function matchRole(title: string, description = ""): MatchResult {
     };
   }
 
-  const softwareInTitle = signalCount(clean);
+  const softwareInTitle = signalCount(titleForSignals(clean));
   const softwareInBody = signalCount(description);
   const descEx = hits(description, DESCRIPTION_EXCLUSIONS);
   const reasons = [`title:${family.family}`];
   let confidence = family.strong ? 0.86 : 0.62;
+  const strongFrontend = hasStrongFrontend(`${clean}\n${description}`);
 
   if (family.strong) {
     if (softwareInTitle + softwareInBody > 0) {
@@ -246,7 +277,16 @@ export function matchRole(title: string, description = ""): MatchResult {
       confidence += 0.14;
       reasons.push("software term in description");
     }
-    if (descEx.length > 0 && softwareInBody === 0 && softwareInTitle === 0) {
+    if (descEx.length >= 2 && !strongFrontend) {
+      return {
+        queue: "reject",
+        confidence: 0.12,
+        titleFamily: family.family,
+        reasons: [...reasons, "hardware description"],
+        exclusions: descEx,
+      };
+    }
+    if (descEx.length > 0 && softwareInBody === 0 && softwareInTitle === 0 && !strongFrontend) {
       return {
         queue: "reject",
         confidence: 0.12,
