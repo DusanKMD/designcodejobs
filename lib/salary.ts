@@ -47,6 +47,8 @@ export function parseSalaryFromText(text: string): ParsedSalary | null {
     /(CA\$|C\$|AU\$|A\$|CAD|AUD|USD|GBP|EUR|£|€|\$)\s?(\d{2,3}(?:,\d{3})+|\d{2,3})(\s?[kK])?(?:\s*(?:[-–—]|to)\s*(?:CA\$|C\$|AU\$|A\$|CAD|AUD|USD|GBP|EUR|£|€|\$)?\s?(\d{2,3}(?:,\d{3})+|\d{2,3})(\s?[kK])?)?/g;
 
   let best: ParsedSalary | null = null;
+  let bestScore = -1;
+  let bestRanged = false;
   for (const match of source.matchAll(pattern)) {
     const min = amount(match[2], match[3]?.trim());
     const max = match[4] ? amount(match[4], match[5]?.trim()) : null;
@@ -60,6 +62,7 @@ export function parseSalaryFromText(text: string): ParsedSalary | null {
     const unit = unitFor(top, window);
     if (!unit) continue;
     const ote = /\bote\b|on[- ]target/i.test(window);
+    const ranged = match[4] != null;
     const candidate: ParsedSalary = {
       min: low,
       max: max == null ? low : top,
@@ -68,8 +71,13 @@ export function parseSalaryFromText(text: string): ParsedSalary | null {
       note: ote ? "Posted as OTE, not base salary" : "Employer-posted range",
     };
     const score = (candidate.unit === "YEAR" ? 5 : 1) + (/\bsalary|compensation|pay\b/i.test(window) ? 3 : 0);
-    const bestScore = best ? (best.unit === "YEAR" ? 5 : 1) : -1;
-    if (!best || score > bestScore) best = candidate;
+    const higher = score > bestScore;
+    const preferRange = score === bestScore && ranged && !bestRanged;
+    if (!best || higher || preferRange) {
+      best = candidate;
+      bestScore = score;
+      bestRanged = ranged;
+    }
   }
   return best;
 }

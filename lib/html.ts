@@ -1,24 +1,39 @@
 import sanitizeHtml from "sanitize-html";
 
-export function decodeHtmlEntities(value: string) {
-  if (!value) return "";
-  if (!value.includes("&lt;") && !value.includes("&#")) return value;
+function decodeHtmlEntitiesOnce(value: string) {
   return value
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-    .replace(/&amp;/g, "&");
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&mdash;/gi, "\u2014")
+    .replace(/&ndash;/gi, "\u2013")
+    .replace(/&amp;/gi, "&");
+}
+
+/** Decode entities until the string stops changing. Greenhouse content is escaped twice, so one pass leaves `&mdash;`. */
+export function decodeHtmlEntities(value: string) {
+  if (!value || !value.includes("&")) return value;
+  let current = value;
+  for (let pass = 0; pass < 5; pass += 1) {
+    const next = decodeHtmlEntitiesOnce(current);
+    if (next === current) return current;
+    current = next;
+  }
+  return current;
 }
 
 export function stripTags(html: string) {
-  return decodeHtmlEntities(html)
+  const decoded = decodeHtmlEntities(html)
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|li|h\d|tr)>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<\/(p|div|li|h\d|tr|blockquote|section|ul|ol|table)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ");
+  return decodeHtmlEntities(decoded)
     .replace(/&nbsp;/g, " ")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")

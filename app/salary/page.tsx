@@ -2,18 +2,39 @@ import Link from "next/link";
 import { ArrowRight } from "@/components/icons";
 import { JsonLd } from "@/components/json-ld";
 import { PageHeader } from "@/components/page-header";
-import { SectionHeading, StatStrip } from "@/components/ui";
+import { Faq, SectionHeading, StatStrip } from "@/components/ui";
 import { SALARY_ROLES } from "@/lib/catalog";
 import { formatMoney, formatSalary } from "@/lib/format";
 import { breadcrumbLd, datasetLd, faqLd } from "@/lib/jsonld";
 import { listedJobs, salaryBands, type SalaryBand } from "@/lib/query";
+import {
+  ENTRY,
+  ENTRY_DETAIL,
+  FAQ_SECTION,
+  LEVEL_LABELS,
+  LEVEL_NOTE,
+  LEVEL_SECTION,
+  SALARY_DESCRIPTION,
+  SALARY_H1,
+  SALARY_TITLE,
+  SENIOR,
+  STAFF,
+  entryAnswer,
+  levelAnswer,
+  salaryFaqs,
+  salaryLede,
+  seniorAnswer,
+  staffAnswer,
+  type LevelKey,
+} from "@/lib/salary-copy";
+import { levelOf, salaryAsOf, usdSummary } from "@/lib/salary-levels";
 import { pageMeta } from "@/lib/seo";
 import { getAllJobs } from "@/lib/store";
+import type { Job } from "@/lib/types";
 
 export const metadata = pageMeta({
-  title: "Design engineer salary",
-  description:
-    "Design engineer salary ranges from software job posts. Base pay the employer published — not mechanical engineering averages, and not estimated.",
+  title: SALARY_TITLE,
+  description: SALARY_DESCRIPTION,
   path: "/salary",
   index: true,
 });
@@ -33,9 +54,16 @@ const SALARY_FAQS = [
   },
 ];
 
+const LEVEL_ORDER: LevelKey[] = ["entry", "unlevelled", "senior", "staff"];
+
 function rangeLabel(bands: SalaryBand[]) {
   if (!bands.length) return "—";
   return bands.map((item) => `${formatMoney(item.min, item.currency)}–${formatMoney(item.max, item.currency)}`).join(", ");
+}
+
+function usdRange(summary: NonNullable<ReturnType<typeof usdSummary>> | null) {
+  if (!summary) return "—";
+  return `${formatMoney(summary.min, "USD")}–${formatMoney(summary.max, "USD")}`;
 }
 
 export default async function SalaryPage() {
@@ -49,11 +77,49 @@ export default async function SalaryPage() {
     bands: salaryBands(jobs.filter((job) => job.titleFamily === role.family)),
   }));
   const design = salaryBands(jobs.filter((job) => job.titleFamily === "design-engineer"));
+  const date = salaryAsOf(jobs);
+  const allUsd = usdSummary(jobs);
+  const levels = {
+    entry: usdSummary(jobs.filter((job) => levelOf(job) === "entry")),
+    unlevelled: usdSummary(jobs.filter((job) => levelOf(job) === "unlevelled")),
+    senior: usdSummary(jobs.filter((job) => levelOf(job) === "senior")),
+    staff: usdSummary(jobs.filter((job) => levelOf(job) === "staff")),
+  };
+  const seniorDesignEngineer = jobs.filter(
+    (job) => levelOf(job) === "senior" && job.titleFamily === "design-engineer" && isUsdYear(job),
+  ).length;
+  const unlevelledDesign = jobs.filter(
+    (job) => levelOf(job) === "unlevelled" && job.titleFamily === "design-engineer" && isUsdYear(job),
+  );
+  const lowest = [...unlevelledDesign].sort((a, b) => (a.salaryMin as number) - (b.salaryMin as number))[0];
+  const lowestNoLevel = lowest ? { company: lowest.companyName, min: lowest.salaryMin as number } : null;
+  const designJobs = jobs.filter((job) => job.titleFamily === "design-engineer");
+  const levelText = levelAnswer({ date, levels });
+  const seniorText = seniorAnswer({ date, senior: levels.senior, seniorDesignEngineer });
+  const staffText = staffAnswer({ date, staff: levels.staff });
+  const entryText = entryAnswer({ date, entry: levels.entry, lowestNoLevel });
+  const faqs = salaryFaqs({
+    date,
+    designEngineer: usdSummary(designJobs),
+    designEngineerOpen: designJobs.length,
+    designEngineerPaid: designJobs.filter((job) => job.salaryUnit === "YEAR").length,
+    ui: usdSummary(jobs.filter((job) => job.titleFamily === "ui-engineer")),
+    ux: usdSummary(jobs.filter((job) => job.titleFamily === "ux-engineer")),
+  });
 
   return (
     <article>
       <JsonLd data={breadcrumbLd([{ name: "Jobs", path: "/" }, { name: "Design engineer salary", path: "/salary" }])} />
-      <JsonLd data={faqLd(SALARY_FAQS)} />
+      <JsonLd
+        data={faqLd([
+          ...SALARY_FAQS,
+          { q: LEVEL_SECTION.q, a: levelText },
+          { q: SENIOR.q, a: seniorText },
+          { q: STAFF.q, a: staffText },
+          { q: ENTRY.q, a: entryText },
+          ...faqs,
+        ])}
+      />
       <JsonLd
         data={datasetLd({
           name: "Design engineer salary",
@@ -64,8 +130,8 @@ export default async function SalaryPage() {
       <PageHeader
         crumbs={[{ name: "Jobs", path: "/" }, { name: "Design engineer salary", path: "/salary" }]}
         kicker="Salary data"
-        title="Design engineer salary"
-        lede="Design engineer salary here is the yearly base employers wrote on software postings. It is not a mechanical average, and it is not estimated."
+        title={SALARY_H1}
+        lede={salaryLede({ date, all: allUsd })}
       >
         {usd ? (
           <div className="mt-8 max-w-3xl">
@@ -104,6 +170,55 @@ export default async function SalaryPage() {
         <p className="mt-6 text-[15px] leading-7 text-fg-2">
           Want a number for your role, level and location? The <Link href="/tools/design-engineer-salary-calculator" className="link">design engineer salary calculator</Link> gives a p25, median and p75 from these same posted ranges.
         </p>
+
+        <section className="reveal mt-14" aria-labelledby={LEVEL_SECTION.id}>
+          <SectionHeading id={LEVEL_SECTION.id} kicker={LEVEL_SECTION.kicker} title={LEVEL_SECTION.q} />
+          <p className="mt-3 text-[15px] leading-7 text-muted">{levelText}</p>
+          <div className="card mt-5 max-w-full overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">Posted yearly USD base by level</caption>
+              <thead className="border-b border-line bg-chip/60 text-[12px] text-muted">
+                <tr>
+                  <th scope="col" className="px-5 py-3 font-medium">Level</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Posted range</th>
+                  <th scope="col" className="px-5 py-3 text-right font-medium">Median midpoint</th>
+                  <th scope="col" className="px-5 py-3 text-right font-medium">Listings</th>
+                  <th scope="col" className="px-5 py-3 text-right font-medium">Employers</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {LEVEL_ORDER.map((key) => {
+                  const summary = levels[key];
+                  return (
+                    <tr key={key} className="transition-colors hover:bg-chip/50">
+                      <th scope="row" className="px-5 py-3.5 text-left font-medium">{LEVEL_LABELS[key]}</th>
+                      <td className="px-5 py-3.5 tabular text-fg-2">{usdRange(summary)}</td>
+                      <td className="px-5 py-3.5 text-right tabular text-fg-2">{summary ? formatMoney(summary.median, "USD") : "—"}</td>
+                      <td className="px-5 py-3.5 text-right font-mono text-[13px] tabular">{summary?.count ?? 0}</td>
+                      <td className="px-5 py-3.5 text-right font-mono text-[13px] tabular">{summary?.employers ?? 0}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-sm leading-7 text-muted">{LEVEL_NOTE}</p>
+
+          <h3 id={SENIOR.id} className="mt-10 text-xl tracking-tight">{SENIOR.q}</h3>
+          <p className="mt-3 text-[15px] leading-7 text-fg-2">{seniorText}</p>
+          <h3 id={STAFF.id} className="mt-10 text-xl tracking-tight">{STAFF.q}</h3>
+          <p className="mt-3 text-[15px] leading-7 text-fg-2">{staffText}</p>
+          <h3 id={ENTRY.id} className="mt-10 text-xl tracking-tight">{ENTRY.q}</h3>
+          <p className="mt-3 text-[15px] leading-7 text-fg-2">{entryText}</p>
+          {levels.entry ? null : (
+            <>
+              <p className="mt-3 text-[15px] leading-7 text-fg-2">{ENTRY_DETAIL}</p>
+              <p className="mt-3 text-[15px] leading-7 text-fg-2">
+                Where the early-career roles are: the <Link href="/guides/design-engineer-internship" className="link">design engineer internship guide</Link>.
+              </p>
+            </>
+          )}
+        </section>
 
         <section className="reveal mt-14" aria-labelledby="by-role-heading">
           <SectionHeading id="by-role-heading" kicker="By role" title={SALARY_FAQS[0].q} />
@@ -165,13 +280,26 @@ export default async function SalaryPage() {
           <SectionHeading id="method-heading" kicker="Method" title={SALARY_FAQS[2].q} />
           <p className="mt-3 text-[15px] leading-7 text-muted">{SALARY_FAQS[2].a}</p>
           <p className="mt-3 text-sm leading-7 text-muted">
-            A range is included only when the source board exposes it as salary (Ashby compensation, Lever salary range, or a figure written in the Greenhouse description) and it is yearly base pay. Equity, OTE, and hidden compensation are left out of the schema and this table. Each currency is counted on its own. The median is the median of USD range midpoints when a USD range exists, otherwise the currency with a posted range. Nothing is converted. The <Link href="/guides/design-engineer-salary" className="link">salary guide</Link> explains the method. Per-role pages: {SALARY_ROLES.map((role) => role.h1).join(", ")}.
+            A range is included only when the source board exposes it as salary (Ashby compensation, Lever salary range, or a figure written in the Greenhouse description) and it is yearly base pay. Equity, OTE, and hidden compensation are left out of the schema and this table. Each currency is counted on its own. The median is the median of USD range midpoints when a USD range exists, otherwise the currency with a posted range. Nothing is converted. The <Link href="/guides/design-engineer-salary" className="link">salary guide</Link> explains the method. Per-role pages: {SALARY_ROLES.map((role, index) => (
+              <span key={role.slug}>
+                {index > 0 ? ", " : null}
+                <Link href={`/salary/${role.slug}`} className="link">{role.h1}</Link>
+              </span>
+            ))}.
           </p>
           <p className="mt-3 text-sm leading-7 text-muted">
             The <Link href="/reports/2026-11" className="link">November 2026 design engineer salary and hiring report</Link> records the board on 1 December 2026. Dated months are listed on the <Link href="/reports" className="link">reports index</Link>.
           </p>
         </section>
+
+        <div className="mt-14">
+          <Faq id={FAQ_SECTION.id} kicker={FAQ_SECTION.kicker} title={FAQ_SECTION.title} items={faqs} />
+        </div>
       </div>
     </article>
   );
+}
+
+function isUsdYear(job: Job) {
+  return job.salaryUnit === "YEAR" && (job.salaryCurrency || "USD") === "USD" && job.salaryMin != null && job.salaryMax != null;
 }

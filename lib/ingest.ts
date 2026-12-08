@@ -3,7 +3,7 @@ import { decodeHtmlEntities, stripTags } from "@/lib/html";
 import { getIngestCursor, saveIngestedJobs, setIngestCursor, upsertIngestedBoard } from "@/lib/store";
 import { buildJob } from "@/lib/model";
 import { shouldFetchDescription } from "@/lib/matching";
-import { parseSalaryFromText, salaryFromStructured } from "@/lib/salary";
+import { parseSalaryFromText, salaryFromStructured, type ParsedSalary } from "@/lib/salary";
 import type { Ats, Board, Company, EmploymentType, Job, Workplace } from "@/lib/types";
 
 type BoardRef = { company: Company; board: Board };
@@ -35,7 +35,7 @@ async function fetchJson(url: string) {
   return response.json();
 }
 
-type Collected = { jobs: Job[]; seenExternalIds: string[] };
+type Collected = { jobs: Job[]; seenExternalIds: string[]; rejectedExternalIds: string[] };
 
 async function fromGreenhouse(company: Company, board: Board): Promise<Collected> {
   const list = (await fetchJson(`https://boards-api.greenhouse.io/v1/boards/${board.token}/jobs`)) as {
@@ -43,9 +43,13 @@ async function fromGreenhouse(company: Company, board: Board): Promise<Collected
   };
   const listed = list.jobs || [];
   const seenExternalIds = listed.map((job) => String(job.id));
-  const candidates = listed.filter((job) => shouldFetchDescription(job.title));
   const jobs: Job[] = [];
-  for (const item of candidates) {
+  const rejectedExternalIds: string[] = [];
+  for (const item of listed) {
+    if (!shouldFetchDescription(item.title)) {
+      rejectedExternalIds.push(String(item.id));
+      continue;
+    }
     try {
       const detail = (await fetchJson(
         `https://boards-api.greenhouse.io/v1/boards/${board.token}/jobs/${item.id}`,
@@ -62,27 +66,27 @@ async function fromGreenhouse(company: Company, board: Board): Promise<Collected
       const html = decodeHtmlEntities(detail.content || "");
       const office = detail.offices?.[0];
       const text = [detail.location?.name, office?.location, office?.name].filter(Boolean).join(" · ");
-      jobs.push(
-        buildJob({
-          source: "greenhouse",
-          externalId: String(detail.id),
-          boardToken: board.token,
-          companySlug: company.slug,
-          companyName: company.name,
-          title: detail.title,
-          descriptionHtml: html,
-          location: { text, workplace: workplaceOf(text) },
-          applyUrl: detail.absolute_url || `https://job-boards.greenhouse.io/${board.token}/jobs/${detail.id}`,
-          datePosted: detail.first_published || detail.updated_at || null,
-          salary: parseSalaryFromText(stripTags(html)),
-          employmentType: employment(null, detail.title),
-        }),
-      );
+      const job = buildJob({
+        source: "greenhouse",
+        externalId: String(detail.id),
+        boardToken: board.token,
+        companySlug: company.slug,
+        companyName: company.name,
+        title: detail.title,
+        descriptionHtml: html,
+        location: { text, workplace: workplaceOf(text) },
+        applyUrl: detail.absolute_url || `https://job-boards.greenhouse.io/${board.token}/jobs/${detail.id}`,
+        datePosted: detail.first_published || detail.updated_at || null,
+        salary: parseSalaryFromText(stripTags(html)),
+        employmentType: employment(null, detail.title),
+      });
+      if (job.status === "rejected") rejectedExternalIds.push(job.externalId);
+      jobs.push(job);
     } catch (error) {
       console.error(`[ingest] greenhouse ${board.token}/${item.id}`, error);
     }
   }
-  return { jobs, seenExternalIds };
+  return { jobs, seenExternalIds, rejectedExternalIds };
 }
 
 async function fromLever(company: Company, board: Board): Promise<Collected> {
@@ -103,38 +107,80 @@ async function fromLever(company: Company, board: Board): Promise<Collected> {
     salaryDescriptionPlain?: string;
   }[];
   const seenExternalIds = list.map((job) => job.id);
-  const jobs = list
-    .filter((job) => shouldFetchDescription(job.text))
-    .map((job) => {
-      const html = [job.description || "", ...(job.lists || []).flatMap((list) => [`<h2>${list.text || ""}</h2>`, list.content || ""]), job.additional || ""].join("\n");
-      const salary = job.salaryRange
-        ? salaryFromStructured({
-            min: job.salaryRange.min,
-            max: job.salaryRange.max,
-            currency: job.salaryRange.currency,
-            interval: job.salaryRange.interval,
-            summary: job.salaryDescriptionPlain,
-          })
-        : parseSalaryFromText(job.descriptionPlain || "");
-      return buildJob({
-        source: "lever",
-        externalId: job.id,
-        boardToken: board.token,
-        companySlug: company.slug,
-        companyName: company.name,
-        title: job.text,
-        descriptionHtml: html,
-        location: {
-          text: [job.categories?.location, ...(job.categories?.allLocations || []), job.country].filter(Boolean).join(" · "),
-          workplace: workplaceOf(job.workplaceType),
-        },
-        applyUrl: job.hostedUrl || job.applyUrl || `https://jobs.lever.co/${board.token}/${job.id}`,
-        datePosted: job.createdAt ? new Date(job.createdAt).toISOString() : null,
-        employmentType: employment(job.categories?.commitment, job.text),
-        salary,
-      });
+  const jobs: Job[] = [];
+  const rejectedExternalIds: string[] = [];
+  for (const job of list) {
+    if (!shouldFetchDescription(job.text)) {
+      rejectedExternalIds.push(job.id);
+      continue;
+    }
+    const html = [job.description || "", ...(job.lists || []).flatMap((list) => [`<h2>${list.text || ""}</h2>`, list.content || ""]), job.additional || ""].join("\n");
+    const salary = job.salaryRange
+      ? salaryFromStructured({
+          min: job.salaryRange.min,
+          max: job.salaryRange.max,
+          currency: job.salaryRange.currency,
+          interval: job.salaryRange.interval,
+          summary: job.salaryDescriptionPlain,
+        })
+      : parseSalaryFromText(job.descriptionPlain || "");
+    const built = buildJob({
+      source: "lever",
+      externalId: job.id,
+      boardToken: board.token,
+      companySlug: company.slug,
+      companyName: company.name,
+      title: job.text,
+      descriptionHtml: html,
+      location: {
+        text: [job.categories?.location, ...(job.categories?.allLocations || []), job.country].filter(Boolean).join(" · "),
+        workplace: workplaceOf(job.workplaceType),
+      },
+      applyUrl: job.hostedUrl || job.applyUrl || `https://jobs.lever.co/${board.token}/${job.id}`,
+      datePosted: job.createdAt ? new Date(job.createdAt).toISOString() : null,
+      employmentType: employment(job.categories?.commitment, job.text),
+      salary,
     });
-  return { jobs, seenExternalIds };
+    if (built.status === "rejected") rejectedExternalIds.push(built.externalId);
+    jobs.push(built);
+  }
+  return { jobs, seenExternalIds, rejectedExternalIds };
+}
+
+type AshbyCompensation = {
+  compensationTiers?: {
+    components?: {
+      compensationType?: string;
+      interval?: string;
+      currencyCode?: string;
+      minValue?: number | null;
+      maxValue?: number | null;
+      summary?: string;
+    }[];
+  }[];
+};
+
+/** Structured Salary when Ashby says to display it; otherwise the description text. */
+export function salaryFromAshbyPosting(job: {
+  shouldDisplayCompensationOnJobPostings?: boolean;
+  descriptionHtml?: string | null;
+  compensation?: AshbyCompensation | null;
+}): ParsedSalary | null {
+  const component = job.compensation?.compensationTiers
+    ?.flatMap((tier) => tier.components || [])
+    .find((part) => part.compensationType === "Salary");
+  const structured =
+    job.shouldDisplayCompensationOnJobPostings && component
+      ? salaryFromStructured({
+          min: component.minValue,
+          max: component.maxValue,
+          currency: component.currencyCode,
+          interval: component.interval,
+          summary: component.summary,
+        })
+      : null;
+  if (structured) return structured;
+  return parseSalaryFromText(stripTags(job.descriptionHtml || ""));
 }
 
 async function fromAshby(company: Company, board: Board): Promise<Collected> {
@@ -156,67 +202,48 @@ async function fromAshby(company: Company, board: Board): Promise<Collected> {
       jobUrl?: string;
       applyUrl?: string;
       shouldDisplayCompensationOnJobPostings?: boolean;
-      compensation?: {
-        compensationTiers?: {
-          components?: {
-            compensationType?: string;
-            interval?: string;
-            currencyCode?: string;
-            minValue?: number | null;
-            maxValue?: number | null;
-            summary?: string;
-          }[];
-        }[];
-      };
+      compensation?: AshbyCompensation;
     }[];
   };
   const open = (payload.jobs || []).filter((job) => job.isListed !== false);
   const seenExternalIds = open.map((job) => job.id);
-  const jobs = open
-    .filter((job) => shouldFetchDescription(job.title))
-    .map((job) => {
-      const component = job.compensation?.compensationTiers
-        ?.flatMap((tier) => tier.components || [])
-        .find((part) => part.compensationType === "Salary");
-      const salary = job.shouldDisplayCompensationOnJobPostings
-        ? component
-          ? salaryFromStructured({
-              min: component.minValue,
-              max: component.maxValue,
-              currency: component.currencyCode,
-              interval: component.interval,
-              summary: component.summary,
-            })
-          : parseSalaryFromText(stripTags(job.descriptionHtml || ""))
-        : null;
-      const address = job.address?.postalAddress;
-      return buildJob({
-        source: "ashby",
-        externalId: job.id,
-        boardToken: board.token,
-        companySlug: company.slug,
-        companyName: company.name,
-        title: job.title,
-        descriptionHtml: job.descriptionHtml || "",
-        location: {
-          text: job.location || "",
-          workplace: workplaceOf(job.workplaceType, job.isRemote),
-          address: address
-            ? {
-                locality: address.addressLocality,
-                region: address.addressRegion,
-                country: address.addressCountry,
-              }
-            : null,
-          secondaryTexts: (job.secondaryLocations || []).map((item) => item.location || "").filter(Boolean),
-        },
-        applyUrl: job.jobUrl || job.applyUrl || `https://jobs.ashbyhq.com/${board.token}/${job.id}`,
-        datePosted: job.publishedAt || null,
-        employmentType: employment(job.employmentType, job.title),
-        salary,
-      });
+  const jobs: Job[] = [];
+  const rejectedExternalIds: string[] = [];
+  for (const job of open) {
+    if (!shouldFetchDescription(job.title)) {
+      rejectedExternalIds.push(job.id);
+      continue;
+    }
+    const address = job.address?.postalAddress;
+    const built = buildJob({
+      source: "ashby",
+      externalId: job.id,
+      boardToken: board.token,
+      companySlug: company.slug,
+      companyName: company.name,
+      title: job.title,
+      descriptionHtml: job.descriptionHtml || "",
+      location: {
+        text: job.location || "",
+        workplace: workplaceOf(job.workplaceType, job.isRemote),
+        address: address
+          ? {
+              locality: address.addressLocality,
+              region: address.addressRegion,
+              country: address.addressCountry,
+            }
+          : null,
+        secondaryTexts: (job.secondaryLocations || []).map((item) => item.location || "").filter(Boolean),
+      },
+      applyUrl: job.jobUrl || job.applyUrl || `https://jobs.ashbyhq.com/${board.token}/${job.id}`,
+      datePosted: job.publishedAt || null,
+      employmentType: employment(job.employmentType, job.title),
+      salary: salaryFromAshbyPosting(job),
     });
-  return { jobs, seenExternalIds };
+    if (built.status === "rejected") rejectedExternalIds.push(built.externalId);
+    jobs.push(built);
+  }
+  return { jobs, seenExternalIds, rejectedExternalIds };
 }
 
 const FETCHERS: Record<Ats, (company: Company, board: Board) => Promise<Collected>> = {
@@ -243,6 +270,7 @@ export async function ingestBoard(ref: BoardRef) {
     source: ref.board.ats,
     token: ref.board.token,
     seenExternalIds: collected.seenExternalIds,
+    rejectedExternalIds: collected.rejectedExternalIds,
   });
   return { company: ref.company.slug, ats: ref.board.ats, candidates: kept.length, ...result };
 }
