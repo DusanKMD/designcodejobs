@@ -1,3 +1,4 @@
+import { UX_SALARY_DESCRIPTION, UX_SALARY_TITLE } from "@/lib/salary-ux-copy";
 import type { RegionSlug, Seniority, SkillSlug, TitleFamily } from "@/lib/types";
 
 export type RoleDef = {
@@ -92,9 +93,8 @@ export const SALARY_ROLES: { slug: string; family: TitleFamily | "all"; h1: stri
     slug: "ux-engineer",
     family: "ux-engineer",
     h1: "UX engineer salary",
-    title: "UX engineer salary",
-    description:
-      "UX engineer salary ranges taken only from pay figures employers published on the job post. Updated as listings open and close.",
+    title: UX_SALARY_TITLE,
+    description: UX_SALARY_DESCRIPTION,
   },
   {
     slug: "ui-engineer",

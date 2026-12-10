@@ -4,10 +4,13 @@ import { JsonLd } from "@/components/json-ld";
 import { JobList } from "@/components/job-list";
 import { PageHeader } from "@/components/page-header";
 import { Faq, LinkPills, SectionHeading, StatStrip } from "@/components/ui";
-import { roleBySlug, salaryRoleBySlug, SALARY_ROLES } from "@/lib/catalog";
+import { UxCompareSections, UxLevelSection, UxSourcesSection } from "@/components/ux-salary-sections";
+import { roleBySlug, salaryRoleBySlug, SALARY_ROLES, SENIORITIES } from "@/lib/catalog";
 import { formatMoney, formatSalary } from "@/lib/format";
 import { breadcrumbLd, datasetLd, faqLd } from "@/lib/jsonld";
 import { listedJobs, medianSalary, salaryBands } from "@/lib/query";
+import { levelOf, salaryAsOf, usdSummary } from "@/lib/salary-levels";
+import { UX_SALARY_SLUG, uxIntro, uxSalaryFaqs } from "@/lib/salary-ux-copy";
 import { pageMeta } from "@/lib/seo";
 import { getAllJobs } from "@/lib/store";
 
@@ -32,7 +35,8 @@ export default async function RoleSalaryPage({ params }: { params: Promise<{ slu
   const { slug } = await params;
   const role = salaryRoleBySlug(slug);
   if (!role) notFound();
-  const jobs = listedJobs(await getAllJobs()).filter((job) => job.titleFamily === role.family);
+  const listed = listedJobs(await getAllJobs());
+  const jobs = listed.filter((job) => job.titleFamily === role.family);
   const paid = jobs.filter((job) => job.salaryUnit === "YEAR" && job.salaryMin != null);
   const unpaid = jobs.filter((job) => !paid.includes(job));
   const mid = medianSalary(paid);
@@ -42,8 +46,25 @@ export default async function RoleSalaryPage({ params }: { params: Promise<{ slu
   const jobsHub = role.family !== "all" ? roleBySlug(role.family) : null;
   const share = jobs.length ? Math.round((paid.length / jobs.length) * 100) : 0;
   const money = (value: number, currency: string) => formatMoney(value, currency);
+  const isUx = slug === UX_SALARY_SLUG;
+  const ux = isUx
+    ? {
+        date: salaryAsOf(jobs),
+        board: usdSummary(jobs),
+        levels: {
+          entry: usdSummary(jobs.filter((job) => levelOf(job) === "entry")),
+          unlevelled: usdSummary(jobs.filter((job) => levelOf(job) === "unlevelled")),
+          senior: usdSummary(jobs.filter((job) => levelOf(job) === "senior")),
+          staff: usdSummary(jobs.filter((job) => levelOf(job) === "staff")),
+        },
+        designEngineer: usdSummary(listed.filter((job) => job.titleFamily === "design-engineer")),
+      }
+    : null;
+  const seniorLevel = SENIORITIES.find((item) => item.slug === "senior");
 
-  const faqs = [
+  const faqs = ux
+    ? uxSalaryFaqs({ date: ux.date, board: ux.board, levels: ux.levels, open: jobs.length, paid: paid.length })
+    : [
     {
       q: `What does a ${lower} earn?`,
       a: paid.length && mid
@@ -86,15 +107,19 @@ export default async function RoleSalaryPage({ params }: { params: Promise<{ slu
       <div className="mx-auto max-w-3xl px-5 sm:px-6">
         <div className="mt-10 space-y-4 text-[15.5px] leading-7 text-fg-2">
           <p>
-            {paid.length
-              ? `${paid.length} open ${paid.length === 1 ? "posting publishes" : "postings publish"} yearly base pay${mid ? `. The median midpoint is ${money(mid.value, mid.currency)}` : ""}. Figures below are copied from the employer, and the same numbers are the only ones eligible for salary markup on the job page.`
-              : `No open ${lower} posting includes a base salary yet. This page stays up so the range can appear as soon as an employer publishes one. It is not filled with estimates.`}
+            {ux
+              ? uxIntro({ date: ux.date, board: ux.board })
+              : paid.length
+                ? `${paid.length} open ${paid.length === 1 ? "posting publishes" : "postings publish"} yearly base pay${mid ? `. The median midpoint is ${money(mid.value, mid.currency)}` : ""}. Figures below are copied from the employer, and the same numbers are the only ones eligible for salary markup on the job page.`
+                : `No open ${lower} posting includes a base salary yet. This page stays up so the range can appear as soon as an employer publishes one. It is not filled with estimates.`}
           </p>
           {jobsHub ? <p>{jobsHub.description}</p> : null}
           <p>
             Each range is the yearly base the employer wrote on a software posting, kept in its original currency. Equity, bonus, and on-target earnings are not added in, and nothing is converted between currencies. When a role closes, its range leaves this page at the next board sync.
           </p>
         </div>
+
+        {ux ? <UxLevelSection date={ux.date} levels={ux.levels} /> : null}
 
         <section className="reveal mt-12" aria-labelledby="ranges-heading">
           <SectionHeading id="ranges-heading" kicker="Posted ranges" title={`${label} postings with pay`} />
@@ -126,6 +151,13 @@ export default async function RoleSalaryPage({ params }: { params: Promise<{ slu
           </section>
         ) : null}
 
+        {ux ? (
+          <>
+            <UxCompareSections date={ux.date} ux={ux.board} designEngineer={ux.designEngineer} />
+            <UxSourcesSection />
+          </>
+        ) : null}
+
         <div className="mt-16">
           <Faq id="salary-faq" kicker="FAQ" items={faqs} />
         </div>
@@ -147,6 +179,12 @@ export default async function RoleSalaryPage({ params }: { params: Promise<{ slu
                   : []),
                 ...(slug === "design-systems-engineer"
                   ? [{ href: "/guides/design-systems-engineer", label: "What is a design systems engineer?" }]
+                  : []),
+                ...(isUx
+                  ? [
+                      { href: "/guides/design-engineer-internship", label: "What is a design engineer internship?" },
+                      ...(seniorLevel ? [{ href: "/seniority/senior", label: seniorLevel.h1 }] : []),
+                    ]
                   : []),
               ]}
             />
