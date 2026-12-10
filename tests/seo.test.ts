@@ -46,6 +46,21 @@ describe("meta length", () => {
   it("keeps authored descriptions inside 165 characters", () => {
     for (const description of descriptions) expect(description.length, description).toBeLessThanOrEqual(165);
   });
+
+  it("refreshes only the UX engineer salary title and description", () => {
+    const ux = SALARY_ROLES.find((item) => item.slug === "ux-engineer");
+    expect(ux?.h1).toBe("UX engineer salary");
+    expect(ux?.title).toContain("UX engineer salary");
+    expect(ux?.title.length).toBeLessThanOrEqual(60);
+    expect(ux?.description.length).toBeLessThanOrEqual(160);
+    expect(SALARY_ROLES.filter((item) => item.slug !== "ux-engineer").map((item) => item.title)).toEqual([
+      "UI engineer salary",
+      "Design technologist salary",
+      "Design systems engineer salary",
+      "Creative technologist salary",
+      "Creative developer salary",
+    ]);
+  });
 });
 
 describe("fitText", () => {
