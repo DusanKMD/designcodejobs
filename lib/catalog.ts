@@ -388,10 +388,10 @@ export const GUIDES = [
   {
     slug: "design-engineer-vs-product-designer",
     published: "2026-11-10",
-    updated: "2026-11-10",
+    updated: "2026-12-15",
     title: "Design engineer vs product designer: skills, work and salary",
     description:
-      "Design engineer vs product designer, compared across 176 live job postings: the skills each asks for, who owns the code, posted pay, and how to switch.",
+      "Design engineer vs product designer compared: who owns the code, the skills job postings ask for, posted pay for each role in December 2026, and how to switch.",
     h1: "Design engineer vs product designer: skills, work and salary",
   },
   {

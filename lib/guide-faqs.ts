@@ -241,7 +241,11 @@ export const guideFaqs = {
     },
     {
       q: "Do design engineers earn more than product designers?",
-      a: "Not reliably. On 10 November 2026, the median midpoint of posted US dollar base ranges was $237,500 for design engineers and $216,250 for product designers. But the design engineer sample is small, and at the same company the two titles often pay about the same. Level and company move pay more than the title does.",
+      a: "No, not on posted pay. On 15 December 2026, the median midpoint of posted US base ranges was $230,000 for design engineers and $229,750 for product designers. At Brex and Faire the two titles carry the exact same band. Level and company move pay far more than the title does, so compare like for like.",
+    },
+    {
+      q: "Is a product design engineer the same as a design engineer?",
+      a: "Usually not. “Product design engineer” is mostly a hardware title for mechanical engineers who design physical products for manufacturing. A software design engineer builds interfaces in code, and a product designer designs software without shipping the code. Read the posting: CAD and tooling mean hardware, React and Figma mean software.",
     },
     {
       q: "Which role is the right fit for you?",
@@ -250,6 +254,30 @@ export const guideFaqs = {
     {
       q: "How do you move from product designer to design engineer?",
       a: "To move from product designer to design engineer, get your own components into a real codebase. Learn React, TypeScript, and CSS well enough that an engineer would merge your work. Then rebuild portfolio pieces as live code. Teams hiring design engineers want to see shipped UI, not only mockups or prototypes made in a design tool.",
+    },
+    {
+      q: "Do product designers need to code?",
+      a: "Most do not need production code. On 10 November 2026, React appeared in 5% of 147 product designer postings and TypeScript in 1%. Ramp’s product designer posting says “Let AI generate code,” then asks designers to partner with engineers on what moves into the product. Owning the code is the design engineer job.",
+    },
+    {
+      q: "Do design engineers use Figma?",
+      a: "Yes. Figma appeared in 52% of design engineer postings and 38% of product designer postings on 10 November 2026. Design engineers often explore in Figma, then make the final call in code. Prototyping shows up on both sides: 72% of design engineer and 79% of product designer postings.",
+    },
+    {
+      q: "Are there more product designer jobs than design engineer jobs?",
+      a: "Yes, about five times more. On 15 December 2026, the public job boards of the same 163 tech companies listed 140 product designer postings at 57 companies and 29 software design engineer postings at 16 companies. Design engineer is the smaller, newer title, so expect fewer openings and a narrower screen. Current roles are on the design engineer jobs page.",
+    },
+    {
+      q: "Is a design engineer a designer or an engineer?",
+      a: "Both, and employers say so. Ashby’s design engineer posting accepts experience “as an Engineer or a Designer.” Granola asks for a frontend engineer with strong design skills or a designer with strong engineering skills. In practice the job usually sits in engineering, because the output is production code that ships to customers.",
+    },
+    {
+      q: "Do the salary figures include equity or bonus?",
+      a: "No. Every figure on this page is the yearly base salary the employer printed. Equity, bonus, commission, OTE, and hourly pay were left out. Several of these employers mention equity, including Baseten, Faire, and Metabase, and Brex says equity may be part of total pay. Total pay can be well above base, especially at staff level.",
+    },
+    {
+      q: "Which other titles do the same work?",
+      a: "UX engineer, UI engineer, design technologist, and creative technologist overlap with design engineer. Pinterest posts a Sr. UX Engineer role, and Gamma posts a UI Engineer next to its product designers. The work and pay are close, so search all of them. The UX engineer jobs and UI engineer jobs pages list current openings for those titles.",
     },
   ],
   "design-engineer-vs-frontend-engineer": [
