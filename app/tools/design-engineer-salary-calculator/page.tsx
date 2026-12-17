@@ -24,9 +24,9 @@ const ROLE_HREFS: Record<string, string> = {
 };
 
 export const metadata = pageMeta({
-  title: "Design engineer salary calculator: live posted pay by role and level",
+  title: "Design engineer salary calculator: live posted pay by role",
   description:
-    "Free design engineer salary calculator built on employer-posted pay. See p25, median and p75 base salary by role, level, location and currency from open job listings.",
+    "Estimate design engineer pay from live posted salaries on open jobs. Compare ranges by role and seniority, with sources and answers to common pay questions.",
   path: PATH,
   index: true,
 });
