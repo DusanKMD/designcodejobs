@@ -145,6 +145,13 @@ export default async function SalaryPage() {
             />
           </div>
         ) : null}
+        <div className="card mt-6 max-w-3xl px-5 py-4">
+          <p className="text-[15px] leading-7 text-fg-2">
+            Want a number for your level and location?{" "}
+            <Link href="/tools/design-engineer-salary-calculator" className="link">Open the design engineer salary calculator</Link>
+            {" →"}
+          </p>
+        </div>
       </PageHeader>
 
       <div className="mx-auto max-w-3xl px-5 sm:px-6">

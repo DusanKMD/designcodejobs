@@ -162,3 +162,52 @@ export function currenciesIn(rows: SalaryRow[]) {
   for (const row of rows) counts.set(row.currency, (counts.get(row.currency) || 0) + 1);
   return [...counts.entries()].sort((a, b) => (a[0] === "USD" ? -1 : b[0] === "USD" ? 1 : b[1] - a[1])).map(([code, count]) => ({ code, count }));
 }
+
+export type SalaryGroup = {
+  value: string;
+  label: string;
+  count: number;
+  companies: number;
+  p25: number | null;
+  median: number | null;
+  p75: number | null;
+  min: number;
+  max: number;
+};
+
+function groupLabel(key: "role" | "level", value: string, fallback: string) {
+  if (key === "level" && value === "staff") return "Staff and above";
+  if (key === "level" && value === "mid") return "Mid-level (no level in title)";
+  return fallback;
+}
+
+/**
+ * Percentiles of range midpoints for one currency, grouped by role or level.
+ * Same percentile function as calculate(). Fewer than three ranges is too small
+ * for a percentile, so p25, median and p75 are null. Min and max are the posted
+ * ends, not midpoints.
+ */
+export function summarizeBy(rows: SalaryRow[], key: "role" | "level", currency = "USD"): SalaryGroup[] {
+  const matching = rows.filter((row) => row.currency === currency);
+  const options = key === "role" ? CALC_ROLES : CALC_LEVELS;
+  const groups: SalaryGroup[] = [];
+  for (const option of options) {
+    if (option.value === "all") continue;
+    const group = matching.filter((row) => row[key] === option.value);
+    if (!group.length) continue;
+    const points = group.map((row) => (row.min + row.max) / 2).sort((a, b) => a - b);
+    const enough = group.length >= MIN_SAMPLE;
+    groups.push({
+      value: option.value,
+      label: groupLabel(key, option.value, option.label),
+      count: group.length,
+      companies: new Set(group.map((row) => row.company)).size,
+      p25: enough ? percentile(points, 0.25) : null,
+      median: enough ? percentile(points, 0.5) : null,
+      p75: enough ? percentile(points, 0.75) : null,
+      min: Math.min(...group.map((row) => row.min)),
+      max: Math.max(...group.map((row) => row.max)),
+    });
+  }
+  return groups;
+}
